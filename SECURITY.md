@@ -1,0 +1,9 @@
+# Security and responsible disclosure
+
+Use the current private test build on a trusted management network. Do not expose Tide to the internet. Its gateway handles authentication and can see the credentials submitted to it. Treat the gateway as a management system, not a public website.
+
+- Keep the original Proxmox console accessible. Use a separate account with read-only privileges. Do not bypass MFA or ignore certificate warnings.
+- Keep the ZIP unchanged. Verify the full digest received independently before running any file. The one-time QA signature verifies integrity against a trusted key, not the publisher’s identity.
+- Do not upload configurations, certificates, browser traces, backups, session cookies, tickets or raw logs. Even a configuration without secrets describes your private network.
+
+**Suspect a vulnerability?** Stop using the affected build and contact the maintainer privately through the channel that provided your invitation. Send only the release identifier, affected feature, impact and a minimal description using invented names. Do not post details in public issues. If you suspect credential exposure, use independent direct access to follow your own incident-response process.
