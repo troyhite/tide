@@ -1,5 +1,7 @@
 # Uninstalling Tide
 
+**Android:** Search Settings for **Trusted credentials → User**. Remove only the Tide root that matches the saved fingerprint, not all credentials. Removing a Home screen icon does not remove trust.
+
 **Local HTTPS:** before retiring the guest, record the verified fingerprint, disable `tide-renew.timer` if enabled and remove that exact root from every client trust store. Protect or securely retire `/var/lib/tide-ca` and any copies in backups, not just `/etc/tide`. Retire a dedicated DNS credential and Certbot lineage separately only if not used elsewhere. Removing a guest does not remove trust on phones or computers.
 
 Tide doesn't change Proxmox itself, so removing it is straightforward. This guide removes Tide, together with the account, DNS name, firewall rules, and certificates you set up for it. Use the [LXC](#lxc-container) or [Docker](#docker) section, then work through [Clean up the rest](#clean-up-the-rest).

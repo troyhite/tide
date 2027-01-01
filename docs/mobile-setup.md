@@ -30,6 +30,19 @@ If the phone's address ever changes, Tide shows `Forbidden` or doesn't load at a
 
 If using local HTTPS, verify `tide-root.cer` against `tide local-ca status` on the guest console. See [device trust](dns-and-certificates.md#local-https-without-dns). Transfer only the verified public file directly. For manual private PKI, use your own verified public root instead. Skip this step for an already trusted issuer. Never install a profile from a warning page or an unexpected sender.
 
+### Android
+
+Use a personal phone on the allowed Wi-Fi network. For Local HTTPS, compare all 64 SHA-256 digits on a trusted computer with the container console, then transfer the verified public file directly by USB. Do not install a root if you cannot verify the file or do not accept the trust risk. A compromised signing key could let someone impersonate sites.
+
+1. Select your phone in the wizard. Common paths (names vary by version):
+   - **Samsung Galaxy:** Settings → Security and privacy → More security settings → Install from device storage → CA certificate.
+   - **Pixel / stock Android:** Settings → Security & privacy → More security & privacy → Encryption & credentials → Install a certificate → CA certificate.
+   - **Other Android:** search Settings for **CA certificate** or **Install a certificate**.
+2. Choose **CA certificate**, not Wi-Fi or VPN. Read the system trust warning. Confirm your screen lock only if you accept the risk and select the verified public certificate. If a managed device blocks installation, stop.
+3. Look under **Trusted credentials → User** in the same profile as Chrome. Some apps ignore user roots. Open the exact `/app/` address in Chrome and stop if it warns. Only then use **⋮ → Add to Home screen**. The QR code carries the address only.
+
+![Pixel instructions in the offline wizard](images/08-pixel.png)
+
 ### iPhone and iPad
 
 1. Open the file. iOS says **Profile Downloaded**.
@@ -37,13 +50,6 @@ If using local HTTPS, verify `tide-root.cer` against `tide local-ca status` on t
 3. Go to **Settings → General → About → Certificate Trust Settings** and turn on full trust for the verified root you just installed.
 
 Step 3 is easy to miss. Without it, Safari still shows a warning.
-
-### Android
-
-1. Go to **Settings → Security & privacy → More security settings → Encryption & credentials → Install a certificate → CA certificate**. The exact path varies by manufacturer. Searching Settings for "CA certificate" usually finds it.
-2. Read the warning, tap **Install anyway**, and choose the verified `tide-root.cer` (or your own public CA file).
-
-Chrome on Android uses certificates you install this way. Some other apps don't. You can remove the certificate later in the same menu under **Trusted credentials → User**.
 
 ## Step 3: Check that the name works
 

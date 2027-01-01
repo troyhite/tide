@@ -33,7 +33,7 @@ Only `tide-root.cer` is for clients. Transfer it over an already trusted channel
 - **Windows:** double-click the verified `.cer` → Install Certificate → Current User → Place all certificates in the following store → Trusted Root Certification Authorities. Review the prompt before accepting.
 - **macOS:** import the verified file into your login keychain. In Keychain Access open the certificate, expand Trust and trust it for SSL. Authenticate the change.
 - **iPhone or iPad:** open the verified file, install the downloaded profile under Settings → General → VPN & Device Management. Then enable the matching root under General → About → Certificate Trust Settings.
-- **Android:** Settings → Security → Encryption & credentials → Install a certificate → CA certificate. Labels vary; some apps refuse user roots. Do not bypass warnings.
+- **Android:** Samsung Galaxy: Settings → Security and privacy → More security settings → Install from device storage → CA certificate. Pixel: Settings → Security & privacy → More security & privacy → Encryption & credentials → Install a certificate → CA certificate. Labels vary; search Settings for **CA certificate**. Install only the verified public root on a personal device. Stop if policy blocks it or Chrome shows a TLS warning.
 - **Debian or Ubuntu:** convert the verified DER file with `openssl x509 -inform DER -in tide-root.cer -out tide-root.crt`, then as root `install -m 0644 tide-root.crt /usr/local/share/ca-certificates/tide-root.crt` and `update-ca-certificates`. Check browser-specific trust stores separately.
 
 ### Local renewal and recovery

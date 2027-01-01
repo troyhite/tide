@@ -2,6 +2,8 @@
 
 ## RC9 · Smart HTTPS
 
+- The offline setup guide now shows certificate instructions for one device at a time, including Galaxy and Pixel. The QR code opens the app; it does not install trust.
+
 - Local LXC certificate creation, IP-only launch and verified default Proxmox certificate discovery.
 - Optional guest renewal timer, certificate health in Updates & recovery and offline URL QR.
 - Manual certificate import and a separate-host Certbot DNS-01 helper. No production DNS or ACME testing.

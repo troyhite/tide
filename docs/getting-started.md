@@ -56,6 +56,8 @@ For local HTTPS, compare all 64 SHA-256 digits of `tide-root.cer` with `tide loc
 
 ![Verifying the certificate and installing trust on your devices](images/07-trust.png)
 
+Choose your device in the checklist. See [Android setup](mobile-setup.md#android) for Samsung and Pixel menus. The selection changes instructions only, not your configuration.
+
 **Continue with one guide:** [Install on Proxmox](installation-lxc.md) or [Install with Docker](installation-docker.md). Do not run the Proxmox installer on Docker.
 
 ## What success looks like

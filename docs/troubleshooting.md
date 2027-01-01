@@ -1,5 +1,7 @@
 # Troubleshooting
 
+**Android certificate warning?** Stop before signing in. Check the exact address, phone clock, and the root in **Trusted credentials → User** in the same profile as Chrome. Compare its SHA-256 fingerprint with the guest console. See [Android setup](mobile-setup.md#android). Never bypass a policy restriction or a TLS warning.
+
 **Smart HTTPS:** automatic node detection is for the local Proxmox node with standard cluster certificates. On failure check the IP, system time and active certificate. For custom issuers, select explicit DNS identity and supply the verified public authority. For local renewal, compare the running HTTPS health card to `tide local-ca status`, `systemctl list-timers tide-renew.timer` and `journalctl -u tide-renew.service` in the guest. Do not rerun initialization over existing keys.
 
 Start with the symptom you see, then follow the link to the right section. Many problems come from running a command in the wrong place, so check the labels: **Proxmox host**, **Tide container**, **Docker host**, or **Your computer**.

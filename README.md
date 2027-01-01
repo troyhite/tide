@@ -4,6 +4,8 @@
 
 # Tide for Proxmox VE
 
+[Download RC9](https://github.com/troyhite/tide/releases/tag/rc9) · [Android setup: Samsung Galaxy, Pixel and other phones](docs/mobile-setup.md#android)
+
 **A private dashboard for your homelab, from desktop to phone.**
 
 Check a node’s load, inspect a guest or review a proposed change without modifying Proxmox’s own interface. Tide runs on your network and talks to one Proxmox node over verified HTTPS.
