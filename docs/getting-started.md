@@ -4,13 +4,13 @@
 
 ## Before opening the ZIP
 
-Obtain `Tide-RC8-amd64.zip` and ask the maintainer for its SHA-256 digest through a separate trusted channel. Compare all 64 characters. On Windows, open PowerShell in the download folder:
+Obtain `Tide-RC9-amd64.zip` and ask the maintainer for its SHA-256 digest through a separate trusted channel. Compare all 64 characters. On Windows, open PowerShell in the download folder:
 
 ```powershell
-Get-FileHash .\Tide-RC8-amd64.zip -Algorithm SHA256
+Get-FileHash .\Tide-RC9-amd64.zip -Algorithm SHA256
 ```
 
-On Linux use `sha256sum Tide-RC8-amd64.zip`. On macOS use `shasum -a 256 Tide-RC8-amd64.zip`. Stop if the values differ or you cannot independently verify them. Do not run a script from an unverified archive.
+On Linux use `sha256sum Tide-RC9-amd64.zip`. On macOS use `shasum -a 256 Tide-RC9-amd64.zip`. Stop if the values differ or you cannot independently verify them. Do not run a script from an unverified archive.
 
 Extract the entire ZIP into a new folder. Open `setup.html` in a normal browser on a trusted computer. Keep `START.md` nearby. Do not open the page inside the ZIP viewer.
 
@@ -22,13 +22,13 @@ Choose **Proxmox VE 9 container** for a dedicated guest, or **Docker** if you al
 
 ## 2 · Name the gateway
 
-Enter the private DNS name **without** `https://`, a port or a trailing slash. Use a reserved private address for the new LXC, not your Proxmox node’s address. For Docker, use an address already assigned to its dedicated host. The examples below are illustrative; use your own network values.
+For the simplest LXC setup select **automatic local HTTPS** and **private IP**. Reserve a fixed address for Tide. It must differ from the Proxmox node and client addresses. No DNS entry is required for this option. For named HTTPS, enter the private name without a scheme or port. Docker requires an existing address on its dedicated host and externally supplied certificates.
 
 ![Example gateway name and private address](images/02-gateway.png)
 
 ## 3 · Identify the Proxmox node
 
-The **node certificate name** must appear in the certificate presented by Proxmox on port 8006. It is not the name you gave Tide. In Proxmox, select your node and open **System → Certificates**. Check the DNS names listed in the active certificate’s Subject Alternative Names. Enter the node’s management IP separately.
+For the default Proxmox certificate on the same node, leave automatic detection on and enter its management IP. For Docker or custom certificates, enter the explicit DNS name from **Node → System → Certificates → Subject Alternative Names**. This identity is for TLS verification, not your Tide address.
 
 ![Separate node certificate name and management IP](images/03-node.png)
 
@@ -46,9 +46,15 @@ Check that the addresses for Tide and Proxmox are different. Confirm the device 
 
 ## 6 · Move to the server
 
-Check your Downloads folder. If the browser appended a number, keep the correct file and name it `config.json`. Do not combine two sets of settings. The wizard has not yet changed a server, issued a certificate or opened a port.
+Keep one download named `config.json` beside the verified installer. The browser has not changed a server. Follow the checklist for your chosen method; use the actual proposed container ID, never the example. Before opening Tide by QR, [verify the public root](dns-and-certificates.md#local-https-without-dns) on each device if using local HTTPS.
 
 ![Final checklist for the Proxmox path](images/06-finish.png)
+
+### Trust your gateway once per device
+
+For local HTTPS, compare all 64 SHA-256 digits of `tide-root.cer` with `tide local-ca status` in the container console. Trust only the matching public certificate. A trusted root can affect other connections on your device. Never transfer the signing key. The QR code opens the address only; it cannot install trust.
+
+![Verifying the certificate and installing trust on your devices](images/07-trust.png)
 
 **Continue with one guide:** [Install on Proxmox](installation-lxc.md) or [Install with Docker](installation-docker.md). Do not run the Proxmox installer on Docker.
 

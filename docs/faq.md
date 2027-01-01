@@ -8,7 +8,7 @@ Tide is a simpler web dashboard for a Proxmox VE server, with layouts for both d
 
 ### Is this a finished product?
 
-No. RC8 (`0.1.0~rc8`) is a private release candidate for friends who agreed to test it. It has automated tests, but it has **not** been tested end-to-end on every kind of hardware, network, browser, or phone. Expect rough edges, and keep your normal Proxmox access.
+No. RC9 (`0.1.0~rc9`) is a private release candidate for friends who agreed to test it. It has automated tests, but it has **not** been tested end-to-end on every kind of hardware, network, browser, or phone. Expect rough edges, and keep your normal Proxmox access.
 
 ### Does Tide change my Proxmox server?
 
@@ -34,7 +34,7 @@ Not in this release. Tide works only for devices on your home network with fixed
 
 ### Why can't I sign in with two-factor authentication?
 
-RC8 doesn't support two-factor authentication. Create a separate read-only account without it (for example `tide@pve`). **Don't** turn off two-factor authentication on your existing accounts. See [Proxmox permissions](proxmox-permissions.md#two-factor-authentication-mfa).
+RC9 doesn't support two-factor authentication. Create a separate read-only account without it (for example `tide@pve`). **Don't** turn off two-factor authentication on your existing accounts. See [Proxmox permissions](proxmox-permissions.md#two-factor-authentication-mfa).
 
 ### Can I sign in as root?
 
@@ -48,13 +48,13 @@ Accounts in the **PVE** (Proxmox VE authentication server) and **PAM** (Linux) r
 
 Up to 64 individual IP addresses can be on the `Allow` list. Address ranges (such as `192.168.1.0/24`) aren't accepted, on purpose.
 
-### Why do I have to set up my own certificates?
+### Must I create certificates by hand?
 
-So that your browser can check that it's really talking to your Tide, and so that no private key ever leaves your control. Tide never creates or installs certificates by itself. [DNS names and certificates](dns-and-certificates.md) shows a step-by-step way to do it.
+No. The guided LXC installer can generate a private authority and certificate for this installation. Verify the root fingerprint at the guest console before trusting the public file. Use external certificates on Docker.
 
-### Why must I use an exact name like `tide.home.arpa`?
+### Can I use an IP instead of DNS?
 
-Tide only answers to the one name on its certificate. This protects against some browser-based attacks. Opening Tide by IP address shows a certificate warning and `Wrong host`.
+Yes. Choose the fixed private IP as both `Host` and `Listen` with a matching IP certificate. Only the configured origin works. A name-based installation requires DNS and a matching DNS certificate.
 
 ## Installation
 
@@ -68,15 +68,15 @@ For the LXC container: Proxmox VE 9 on amd64, Python 3.12 or newer on the host (
 
 ### Does Tide work on a Raspberry Pi or other ARM computer?
 
-No. RC8 is built only for amd64 (64-bit Intel or AMD).
+No. RC9 is built only for amd64 (64-bit Intel or AMD).
 
 ### Does it work with Proxmox VE 8?
 
 The installer requires Proxmox VE 9. Other versions aren't supported or tested.
 
-### Why doesn't the installer set up the network, certificates, and firewall for me?
+### Why are the network and firewall still manual?
 
-These are the steps where a mistake could expose your server. Leaving them to you means you see and approve each one. The container is created with no network card, so it's isolated until you're ready.
+Only you know which management network and client addresses should have access. Local certificate creation can happen while the new guest is isolated.
 
 ### Why doesn't Tide start after a reboot?
 
@@ -84,7 +84,7 @@ That's intentional for this test release. You can turn on automatic start if you
 
 ### Why port 443 and not 8443?
 
-From RC8, Tide uses the standard HTTPS port, so the address is simply `https://tide.home.arpa/app/`. Port 8443 is no longer used. Tide still connects to Proxmox on port 8006 as before. If you're coming from RC7, see [Updating](updating.md#what-changes-in-rc8).
+Tide uses standard HTTPS port 443. Use the exact configured IP or name without an explicit port.
 
 ### Can I run Tide on the Proxmox host directly?
 
@@ -116,11 +116,11 @@ See [Updating](updating.md). You'll need both the new package and the one you ha
 
 ### What do I back up?
 
-Back up the whole `/etc/tide` folder, including `config.json`, `fullchain.pem`, `key.pem`, and `upstream-ca.pem`, and keep it somewhere private. `tide backup` saves settings only, not certificates or keys.
+Protect `/etc/tide` and, for local issuance, `/var/lib/tide-ca` in encrypted offline storage. Settings-only backups omit the signing authority and keys.
 
 ### How do I renew certificates?
 
-By hand. `tide check` warns you 30 days before a certificate expires. See [Renewing certificates](dns-and-certificates.md#renewing-certificates).
+Use [local renewal and recovery](dns-and-certificates.md#local-renewal-and-recovery) for optional daily checks. The timer is off by default. External certificates require [separate renewal and deployment](dns-and-certificates.md#renewing-certificates).
 
 ### Something went wrong. What now?
 

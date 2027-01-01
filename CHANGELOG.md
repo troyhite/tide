@@ -1,5 +1,12 @@
 # Release notes
 
+## RC9 · Smart HTTPS
+
+- Local LXC certificate creation, IP-only launch and verified default Proxmox certificate discovery.
+- Optional guest renewal timer, certificate health in Updates & recovery and offline URL QR.
+- Manual certificate import and a separate-host Certbot DNS-01 helper. No production DNS or ACME testing.
+- New installs only; not a migration of existing trust. No physical-device trust or fresh remote host installation is claimed.
+
 ## RC8 · private evaluation
 
 - The gateway listens on the configured private address at standard HTTPS port 443. Enter just your Tide hostname. Reserve port 443 before installing.

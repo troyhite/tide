@@ -1,8 +1,67 @@
 # DNS names and certificates
 
-Tide only works over HTTPS, at one exact name, for example `https://tide.home.arpa/app/`. This guide explains how to set up the name and the three certificate files Tide needs. It applies to both the [LXC](installation-lxc.md) and [Docker](installation-docker.md) installations.
+Use HTTPS at exactly one private IP or DNS name. The Proxmox certificate protects a separate connection: it is never a substitute for the gateway certificate.
 
-Tide never creates, installs, or renews certificates for you. Everything here is done by hand, on purpose.
+## Smart HTTPS · choose one route
+
+| Route | Use it when | What you do |
+| --- | --- | --- |
+| Automatic local HTTPS · guided LXC | You have a fixed private IP, no domain and control your client devices | Verify and trust one public root per device. No internet or DNS required for issuance. |
+| Let's Encrypt · Cloudflare | You own a registered domain and want normal browser trust | Use the separate certificate host below. Deploy each renewed pair privately. |
+| Bring your own | You already have a certificate or private PKI | Supply the chain and matching unencrypted key yourself. |
+
+**The browser never signs certificates or requests keys.** In the guided LXC flow the installer consumes `HTTPS` and resolves `NodeDNS: auto` before provisioning. The live gateway uses five settings, not the extra installer fields. Never copy an LXC planning file directly into a running gateway. Docker and the optional loopback wizard need an explicit node certificate name.
+
+### Local HTTPS without DNS
+
+Reserve the container address first, for example `192.168.1.20`. In IP mode `Host` must equal `Listen`. The exact address becomes `https://192.168.1.20/app/`. If you choose a private name instead, add a private A record and always use that name. Do not switch between the two. Changing the chosen identity requires a new matching certificate and configuration.
+
+For a standard Proxmox installation choose automatic detection on the node being installed. The installer must authenticate the certificate on port 8006 against the local cluster authority and node identity. If it fails, stop. Check the node IP and certificate. For a custom Proxmox certificate use its explicit DNS name and supply its independently verified public CA when the installer requests it. Never copy the node signing key or turn off upstream verification.
+
+After installation, **on the Proxmox host**, replace `CTID` with the actual number from the plan. Work in a private folder with no existing export:
+
+```sh
+pct exec CTID -- tide local-ca status
+pct pull CTID /etc/tide/tide-root.cer tide-root.cer
+sha256sum tide-root.cer
+```
+
+Only `tide-root.cer` is for clients. Transfer it over an already trusted channel, such as authenticated file transfer from your administrator workstation. Compare **all 64 hexadecimal digits** of its file SHA-256 with the fingerprint on the trusted guest console. Ignore letter case and separators. On Windows use `Get-FileHash .\tide-root.cer -Algorithm SHA256`; on macOS use `shasum -a 256 tide-root.cer`. For a phone, verify on your computer before a direct trusted transfer to the intended device. If you cannot verify the source, stop. The QR code contains only the app URL. It neither delivers nor authenticates a certificate.
+
+> **Trust decision:** A trusted root can authorize other sites, not just Tide. Only use this route on devices you administer and if you trust the guest administrator. The unique signing key stays in `/var/lib/tide-ca` in the guest, outside the web service credentials. A guest root compromise or stolen backup can compromise that trust. Never share this directory, reuse the root elsewhere or send it for support. If compromised, remove trust on every client immediately and rebuild with a new authority.
+
+- **Windows:** double-click the verified `.cer` → Install Certificate → Current User → Place all certificates in the following store → Trusted Root Certification Authorities. Review the prompt before accepting.
+- **macOS:** import the verified file into your login keychain. In Keychain Access open the certificate, expand Trust and trust it for SSL. Authenticate the change.
+- **iPhone or iPad:** open the verified file, install the downloaded profile under Settings → General → VPN & Device Management. Then enable the matching root under General → About → Certificate Trust Settings.
+- **Android:** Settings → Security → Encryption & credentials → Install a certificate → CA certificate. Labels vary; some apps refuse user roots. Do not bypass warnings.
+- **Debian or Ubuntu:** convert the verified DER file with `openssl x509 -inform DER -in tide-root.cer -out tide-root.crt`, then as root `install -m 0644 tide-root.crt /usr/local/share/ca-certificates/tide-root.crt` and `update-ca-certificates`. Check browser-specific trust stores separately.
+
+### Local renewal and recovery
+
+After a successful first start, open **Updates & recovery** for the running gateway expiry. In the **guest** run `tide check` for gateway and upstream TLS and `tide local-ca status` for local identity. The gateway leaf lasts 90 days. In the final 30 days `tide local-ca renew` rotates the leaf; if it prints `RENEWED`, run `tide check`, then `systemctl restart tide` and verify the new expiry. `UNCHANGED` needs no restart.
+
+Optional unattended leaf renewal is **off by default**. If you accept a short interruption on rotation, in the guest run `systemctl enable --now tide-renew.timer`, then `systemctl list-timers tide-renew.timer`. It checks daily and only restarts a running Tide after rotation. Inspect `journalctl -u tide-renew.service` for errors. Stop it with `systemctl disable --now tide-renew.timer`. It never renews the root, Proxmox or external certificates. A failed restart requires manual inspection; compare the served expiry with the on-disk certificate.
+
+Before recovery, disable the timer. Protect `/etc/tide` and `/var/lib/tide-ca` together in an encrypted offline backup; `tide backup` saves settings only. Restore only to the same trusted identity, verify the fingerprint and run `tide check` before restart. For lost or expiring roots, plan a fresh installation and verified re-enrollment before expiry. Retire the old trust on all clients. Never overwrite an existing CA to clear an error.
+
+### Optional Let's Encrypt via Cloudflare DNS-01
+
+On a **separate trusted Debian certificate host**, not the hypervisor or isolated Tide guest, install `certbot` and `python3-certbot-dns-cloudflare` via your OS package manager. Check its renewal timer policy first. Use one new subdomain you control, with private DNS mapping it to Tide. No public A record or inbound port is needed. Public TXT challenges and public certificate transparency records disclose the name. The host needs DNS and outbound HTTPS.
+
+As root, prepare `/root/tide-cloudflare.ini` with mode 0600 in a private editor. Use the plugin's `dns_cloudflare_api_token` setting with a Cloudflare token restricted to DNS editing for that zone only. Never place it in the wizard, command line, container, ZIP or chat. Copy `acme_dns.py` from the [independently verified RC9 ZIP](getting-started.md#before-opening-the-zip) to the certificate host and run it from that folder. It uses the fixed file path above. Replace the example domain. The first command is a staging test that creates temporary public DNS records. Only after it succeeds, run the second command with `--issue` for a real certificate.
+
+```sh
+python3 acme_dns.py tide.example.org
+python3 acme_dns.py tide.example.org --issue
+```
+
+Confirm the test first. Only issue after it succeeds. Follow Certbot's account prompts. Confirm the resulting paths with `certbot certificates`. Transfer the contents of `fullchain.pem` and `privkey.pem` securely as `fullchain.pem` and `key.pem` to the manual certificate installation step. Do not copy the Cloudflare credential. Use `certbot renew --cert-name tide.example.org --dry-run` to test renewal and check the host's own Certbot timer. Renewal on that host does **not** deploy to Tide. Repeat the secure transfer, check and restart after every renewal. No live issuance or DNS provider access was used to test this release.
+
+## Manual certificate reference
+
+The OpenSSL example below uses a DNS name. For a private IP instead, use your fixed IP in the server certificate request and replace the DNS extension with `subjectAltName = IP:192.168.1.20` using your actual address. Use `openssl verify -CAfile tide-home-ca.pem -verify_ip 192.168.1.20 fullchain.pem` to check it. This is not a Let's Encrypt option.
+
+The following steps are for custom installations. Skip Part 1 for IP mode. Skip Part 2 when the installer has verified and transferred the upstream CA. Skip Part 3 if you already have a certificate, use local HTTPS or chose Certbot. For IP mode, apply the substitution above.
 
 ## The three files Tide needs
 
@@ -67,7 +126,7 @@ If you uploaded a custom certificate or use ACME (Let's Encrypt), the active cer
 
 ### Get the right authority certificate
 
-**Default Proxmox certificate (most people).** The certificate is signed by your cluster's own authority, whose public certificate is `/etc/pve/pve-root-ca.pem`. Use that file as `upstream-ca.pem`. The [LXC guide](installation-lxc.md#step-6-copy-the-certificate-files-into-the-container) copies it straight from the host with `pct push`.
+**Default Proxmox certificate (most people).** The certificate is signed by your cluster's own authority, whose public certificate is `/etc/pve/pve-root-ca.pem`. Use that file as `upstream-ca.pem`. The [LXC guide](installation-lxc.md#step-6-supply-only-missing-files) copies it straight from the host with `pct push`.
 
 For Docker, copy it to your computer first. It's public, so this is safe:
 
@@ -103,7 +162,7 @@ If you already run a home CA (for example step-ca, or the one built into your fi
 - **macOS:** The built-in `openssl` is LibreSSL, which doesn't accept all the options below. Install OpenSSL 3 (for example with Homebrew) and use that.
 - **Windows:** Git Bash includes OpenSSL. Before running the commands, run `export MSYS_NO_PATHCONV=1` in the same window. Otherwise Git Bash rewrites the `-subj "/CN=..."` values into file paths.
 
-You can also run these commands on the Proxmox host in a root-only folder. If you do, copy the authority files off the host afterwards and delete them there.
+Keep the authority key on a protected offline workstation, not on the Proxmox host. Never copy it into the gateway.
 
 **1. Create the authority** (do this once). It's valid for 5 years:
 
@@ -158,7 +217,7 @@ openssl x509 -in fullchain.pem -pubkey -noout | openssl sha256
 - `verify` should print `fullchain.pem: OK`.
 - The last two lines should print the **same** value, which shows that the key matches the certificate.
 
-You can delete `tide.csr` and `tide.ext`. Copy `fullchain.pem` and `key.pem` to Tide as described in the [LXC](installation-lxc.md#step-6-copy-the-certificate-files-into-the-container) or [Docker](installation-docker.md#step-6-add-dns-and-certificate-files) guide. After copying, delete any extra copies of `key.pem`.
+You can delete `tide.csr` and `tide.ext`. Copy `fullchain.pem` and `key.pem` to Tide as described in the [LXC](installation-lxc.md#step-6-supply-only-missing-files) or [Docker](installation-docker.md#step-6-add-dns-and-certificate-files) guide. After copying, delete any extra copies of `key.pem`.
 
 ## Trust the authority on your devices
 
@@ -173,7 +232,7 @@ Then open `https://tide.home.arpa/app/`. There should be no warning. **Never cli
 
 ## Renewing certificates
 
-Renewal is manual. `tide check` warns you when a certificate expires in less than 30 days. Put a reminder in your calendar.
+For automatic local HTTPS, see [local renewal and recovery](#local-renewal-and-recovery). For Certbot, follow the external host instructions above. For manual certificates, `tide check` warns when fewer than 30 days remain.
 
 To renew the Tide certificate, repeat steps 2 to 4 above (your authority stays the same), copy the new `fullchain.pem` and `key.pem` into `/etc/tide` with the same permissions, and then:
 
@@ -184,6 +243,6 @@ If the Proxmox certificate or its authority changes, update `upstream-ca.pem` in
 
 ## Known limitations
 
-- There's no automatic certificate renewal or ACME support in Tide.
-- Tide accepts only one name. Visiting Tide by IP address, or by any other name, is refused.
+- Local automation renews only the gateway leaf. External deployment is manual.
+- Use the exact configured name or IP, never an alias.
 - Private CAs must be trusted by hand on each device. Some apps on Android ignore user-installed authorities. Chrome normally accepts them.

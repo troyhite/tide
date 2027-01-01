@@ -1,5 +1,7 @@
 # Security and responsible disclosure
 
+The signing key in `/var/lib/tide-ca` is secret. `tide-root.cer` is public, but verify its SHA-256 fingerprint independently before trusting it. RC9 adds name constraints for the configured IP or DNS domain. Not all clients enforce constraints on trusted roots, so treat this as a broad trust decision. Remove trust immediately on suspected compromise. The QR only opens an address. Do not enter credentials until HTTPS validates.
+
 Use the current private test build on a trusted management network. Do not expose Tide to the internet. Its gateway handles authentication and can see the credentials submitted to it. Treat the gateway as a management system, not a public website.
 
 - Keep the original Proxmox console accessible. Use a separate account with read-only privileges. Do not bypass MFA or ignore certificate warnings.

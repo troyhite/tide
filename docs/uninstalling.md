@@ -1,8 +1,10 @@
 # Uninstalling Tide
 
+**Local HTTPS:** before retiring the guest, record the verified fingerprint, disable `tide-renew.timer` if enabled and remove that exact root from every client trust store. Protect or securely retire `/var/lib/tide-ca` and any copies in backups, not just `/etc/tide`. Retire a dedicated DNS credential and Certbot lineage separately only if not used elsewhere. Removing a guest does not remove trust on phones or computers.
+
 Tide doesn't change Proxmox itself, so removing it is straightforward. This guide removes Tide, together with the account, DNS name, firewall rules, and certificates you set up for it. Use the [LXC](#lxc-container) or [Docker](#docker) section, then work through [Clean up the rest](#clean-up-the-rest).
 
-> **Before you start:** If you might want Tide again, keep a private copy of your settings and certificate files first. See [Updating](updating.md#step-2-back-up). Removing the container or the files can't be undone.
+> **Before you start:** If you might want Tide again, keep a private copy of your settings and certificate files first. See [Updating](updating.md#before-changing-versions). Removing the container or the files can't be undone.
 
 ## LXC container
 
@@ -42,7 +44,7 @@ ls /etc/pve/firewall/CTID.fw && rm /etc/pve/firewall/CTID.fw
 Finally, delete the installation folder on the host, including any packages and settings you copied there:
 
 ```sh
-rm -r /root/tide-rc8
+rm -r /root/tide-rc9
 ```
 
 ### Option B: Remove only the Tide package from the container
@@ -68,9 +70,9 @@ rm -r /etc/tide
 **Docker host:**
 
 ```sh
-cd /root/tide-rc8
+cd /root/tide-rc9
 docker compose down
-docker image rm tide:rc8
+docker image rm tide:rc9
 docker image ls 'tide'
 ```
 
@@ -79,7 +81,7 @@ Also remove any older images listed (for example, `docker image rm tide:rc7`).
 Your settings, certificates, and private key are still in `/etc/tide` on the host. When you no longer need them, remove them, along with the installation folder and any backups:
 
 ```sh
-rm -r /etc/tide /root/tide-rc8
+rm -r /etc/tide /root/tide-rc9
 rm -f /root/tide-etc-backup.tar
 ```
 
@@ -100,8 +102,8 @@ Work through this list whichever installation you used.
 - [ ] **Firewall.** Remove rules for Tide on your router or firewall: TCP 443 (and 8443 if you came from RC7) to `192.168.1.20`, and TCP 8006 from `192.168.1.20` to `192.168.1.10`.
 - [ ] **DNS.** Delete the `tide.home.arpa` record, and any hosts-file entries you added.
 - [ ] **DHCP.** If you reserved addresses just for Tide (for example for `192.168.1.32`), you can release them.
-- [ ] **Devices.** Delete Tide home-screen icons and bookmarks. Remove **Tide Home CA** from each device's trusted certificates if you don't use it for anything else (see [DNS names and certificates](dns-and-certificates.md#trust-the-authority-on-your-devices) for where it's stored).
-- [ ] **Certificate authority.** If you made a CA only for Tide, securely delete `tide-home-ca.key`. Nothing else needs it.
+- [ ] **Devices.** Delete Tide home-screen icons and bookmarks. Find **Tide local root** followed by a unique suffix (or **Tide Home CA** for the manual example). Match the recorded SHA-256 fingerprint before removing trust. Never remove a shared authority. See [device trust](dns-and-certificates.md#trust-the-authority-on-your-devices).
+- [ ] **Certificate authority.** After removing client trust, retire any dedicated signing keys, including encrypted copies of `/var/lib/tide-ca`. Never delete a shared authority.
 - [ ] **Downloads.** Delete the ZIP, packages, and `config.json` from your computer, unless you're keeping them to reinstall.
 
 Nothing needs to be undone on the Proxmox host's own settings or web interface. Tide never installed or edited files there.

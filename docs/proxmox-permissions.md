@@ -18,7 +18,7 @@ Rules:
 
 ## Two-factor authentication (MFA)
 
-Tide RC8 **doesn't support two-factor authentication**. Accounts that ask for a second factor (TOTP, WebAuthn, recovery keys, or Yubico) can't sign in to Tide.
+Tide RC9 **doesn't support two-factor authentication**. Accounts that ask for a second factor (TOTP, WebAuthn, recovery keys, or Yubico) can't sign in to Tide.
 
 - **Don't** turn off two-factor authentication on an existing account to make Tide work. Create the separate `tide@pve` account below instead.
 - If your Proxmox realm *requires* two-factor authentication for everyone (a realm-wide setting), the `tide@pve` account won't be able to sign in. Don't change the realm setting for Tide. Ask the sender for advice.

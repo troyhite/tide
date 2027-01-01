@@ -1,8 +1,8 @@
 # Install Tide in a Proxmox container (LXC)
 
-This guide installs Tide 0.1.0~rc8 in its own small container on your Proxmox server. It is the recommended way to run Tide. If you would rather use an existing Linux machine with Docker, read [Install Tide with Docker](installation-docker.md) instead. Use one method, not both.
+This guide installs Tide 0.1.0~rc9 in its own small container on your Proxmox server. It is the recommended way to run Tide. If you would rather use an existing Linux machine with Docker, read [Install Tide with Docker](installation-docker.md) instead. Use one method, not both.
 
-> **Release candidate.** Tide RC8 is a private test build for friends who agreed to try it. It has not been tested end-to-end on every kind of setup, and parts of it have only been checked in automated tests. Keep your normal, direct Proxmox access open the whole time. You will need it if something goes wrong.
+> **Release candidate.** Tide RC9 is a private test build for friends who agreed to try it. It has not been tested end-to-end on every kind of setup, and parts of it have only been checked in automated tests. Keep your normal, direct Proxmox access open the whole time. You will need it if something goes wrong.
 
 ## What you end up with
 
@@ -11,7 +11,7 @@ This guide installs Tide 0.1.0~rc8 in its own small container on your Proxmox se
 - Tide connects to your Proxmox host on its normal port, **8006**. Proxmox itself is not changed.
 - Only the client devices you list (for example, your laptop and your phone) can open Tide.
 
-The installer deliberately leaves out some steps. It does **not** add a network card, create DNS records, create certificates, change your firewall, or start Tide. You do those by hand so that you can see and control each one. This guide takes you through all of them.
+The installer deliberately leaves out some steps. It does **not** add a network card, create DNS records, change your firewall, or start Tide. You do those by hand so that you can see and control each one. This guide takes you through all of them.
 
 ## Where each command runs
 
@@ -48,9 +48,9 @@ Check all of these before you start. If one doesn't apply to you, stop and ask t
 - [ ] Container storage on **ZFS** with at least 5 GiB available, **or** the standard **`local-lvm`** thin pool with at least 4 GiB free plus the larger of 1 GiB or 10% of the pool, and metadata less than half full.
 - [ ] The official **Debian 13 standard** container template, already downloaded. In the Proxmox web interface, go to **your node → local → CT Templates → Templates**.
 - [ ] A free private IPv4 address for Tide, outside your router's automatic (DHCP) range or reserved on the router.
-- [ ] A way to add a DNS name on your home network (usually your router or a local DNS server). See [DNS names and certificates](dns-and-certificates.md).
+- [ ] For DNS mode only: a way to add a DNS name on your home network (usually your router or a local DNS server). See [DNS names and certificates](dns-and-certificates.md).
 - [ ] A read-only Proxmox account for Tide. See [Proxmox permissions](proxmox-permissions.md).
-- [ ] A verified copy of `Tide-RC8-amd64.zip` and a `config.json` made with `setup.html`. Both are covered in [Getting started](getting-started.md).
+- [ ] A verified copy of `Tide-RC9-amd64.zip` and a `config.json` made with `setup.html`. Both are covered in [Getting started](getting-started.md).
 
 > **Scope warning.** Tide is for a private home network only. Never forward port 443 (or any other port) to Tide from the Internet. Do not put Tide behind a public tunnel, a reverse proxy, or a shared hostname. It checks each visitor's real IP address, so it must be reached directly.
 
@@ -60,23 +60,23 @@ Check all of these before you start. If one doesn't apply to you, stop and ask t
 
 ```sh
 # Linux
-sha256sum Tide-RC8-amd64.zip
+sha256sum Tide-RC9-amd64.zip
 # macOS
-shasum -a 256 Tide-RC8-amd64.zip
+shasum -a 256 Tide-RC9-amd64.zip
 ```
 
 ```powershell
 # Windows PowerShell
-Get-FileHash .\Tide-RC8-amd64.zip -Algorithm SHA256
+Get-FileHash .\Tide-RC9-amd64.zip -Algorithm SHA256
 ```
 
 If the values are different, **stop**. Do not extract the file. A checksum file that came *inside* the download only detects corruption. It cannot prove who made the download. `START.md` inside the ZIP describes an optional extra signature check.
 
-Extract the ZIP. You need these four files from it:
+After exporting settings from the extracted wizard, gather four files:
 
 - `install.py`
-- `tide-pve_0.1.0~rc8_amd64.deb`
-- `tide-pve_0.1.0~rc8_amd64.deb.sha256`
+- `tide-pve_0.1.0~rc9_amd64.deb`
+- `tide-pve_0.1.0~rc9_amd64.deb.sha256`
 - `config.json` (you made this with `setup.html`)
 
 ## Step 2: Copy the files to a root-only folder on the Proxmox host
@@ -84,7 +84,7 @@ Extract the ZIP. You need these four files from it:
 **Proxmox host:** Create a folder that only root can open, and confirm your Python version:
 
 ```sh
-install -d -m 0700 /root/tide-rc8
+install -d -m 0700 /root/tide-rc9
 python3 --version
 ```
 
@@ -93,21 +93,21 @@ The version must be **3.12 or newer**. If it is older, stop. Your host is probab
 **Your computer:** Copy the four files into that folder. This example uses `scp`, which is included with Linux, macOS, and Windows 10 or later:
 
 ```sh
-scp install.py tide-pve_0.1.0~rc8_amd64.deb tide-pve_0.1.0~rc8_amd64.deb.sha256 config.json root@pve.home.arpa:/root/tide-rc8/
+scp install.py tide-pve_0.1.0~rc9_amd64.deb tide-pve_0.1.0~rc9_amd64.deb.sha256 config.json root@pve.home.arpa:/root/tide-rc9/
 ```
 
-If you don't use SSH to reach your host, a file-transfer tool such as WinSCP works too. Whatever you use, put the files in `/root/tide-rc8`.
+If you don't use SSH to reach your host, a file-transfer tool such as WinSCP works too. Whatever you use, put the files in `/root/tide-rc9`.
 
 **Proxmox host:** Lock the files down and check the package:
 
 ```sh
-cd /root/tide-rc8
+cd /root/tide-rc9
 chmod 0600 ./*
 ls -l
-sha256sum -c tide-pve_0.1.0~rc8_amd64.deb.sha256
+sha256sum -c tide-pve_0.1.0~rc9_amd64.deb.sha256
 ```
 
-You should see `tide-pve_0.1.0~rc8_amd64.deb: OK`.
+You should see `tide-pve_0.1.0~rc9_amd64.deb: OK`.
 
 > The guided installer expects **exactly one** `.deb` file, its matching `.sha256` file, and one `config.json` in the folder. Don't put an older Tide package or a second config file (such as `config (1).json`) in the same folder.
 
@@ -116,7 +116,7 @@ You should see `tide-pve_0.1.0~rc8_amd64.deb: OK`.
 **Proxmox host:**
 
 ```sh
-cd /root/tide-rc8
+cd /root/tide-rc9
 python3 install.py
 ```
 
@@ -133,7 +133,7 @@ The installer then does the following:
 - Creates the container with no network card and no automatic start at boot.
 - Enables *nesting* inside this one container only, which modern systemd needs. It doesn't change any host security settings.
 - Starts the container, copies the package in, checks the package again, and installs it.
-- Copies your `config.json` to `/etc/tide/config.json` inside the container with mode 0600 and checks it.
+- Resolves the node identity when requested and verifies the five runtime settings transferred to `/etc/tide/config.json` (0600). In local mode it creates the gateway certificate while the guest is isolated.
 
 When it finishes, it prints `Installed. CT CTID has no listener enabled, no NIC and no autostart.`, followed by a short list of manual next steps. The rest of this guide covers those steps in detail. **Write down the container ID.**
 
@@ -144,7 +144,8 @@ If the installer fails partway through, it tries to remove the container it crea
 Most people can skip this. To choose values yourself, first preview the plan with `--plan` (nothing is created):
 
 ```sh
-python3 install.py ./tide-pve_0.1.0~rc8_amd64.deb --sha256 PASTE_VERIFIED_DIGEST --config config.json --storage local-lvm --plan
+# First export settings with an explicit node certificate name. Auto requires guided mode.
+python3 install.py ./tide-pve_0.1.0~rc9_amd64.deb --sha256 PASTE_VERIFIED_DIGEST --config config.json --storage local-lvm --plan
 ```
 
 You can also use `--id` and `--template`. Replace `PASTE_VERIFIED_DIGEST` with the package SHA-256 you verified. Remove `--plan` to continue for real.
@@ -169,50 +170,51 @@ tide version
 exit
 ```
 
-`tide version` must print `0.1.0~rc8`. In the `ss` output, only services listening on `127.0.0.1` or `::1` (local only) should remain. Type `exit` to go back to the Proxmox host.
+`tide version` must print `0.1.0~rc9`. In the `ss` output, only services listening on `127.0.0.1` or `::1` (local only) should remain. Type `exit` to go back to the Proxmox host.
 
-## Step 5: Create the DNS name and certificates
+## Step 5: Verify your HTTPS choice
 
-Follow [DNS names and certificates](dns-and-certificates.md) to:
+**Automatic local HTTPS:** do not replace the generated key or certificate. On the Proxmox host, follow [export and device trust](dns-and-certificates.md#local-https-without-dns). Record the fingerprint in a trusted location. For a name, add its private A record. If the installer transferred the Proxmox public CA, skip step 6 for both IP and named setups.
 
-1. Point `tide.home.arpa` at `192.168.1.20` on your home DNS.
-2. Create `fullchain.pem` and `key.pem` for `tide.home.arpa`, signed by a certificate authority that your client devices trust.
-3. Get `upstream-ca.pem`, the **public** certificate of the authority that signed your Proxmox certificate.
+**External or manual HTTPS:** configure private DNS for a name or supply a matching IP SAN for IP mode. Prepare your Tide chain and key using [DNS and certificates](dns-and-certificates.md). Certbot requires a registered name.
 
-Come back here when you have those three files.
+## Step 6: Supply only missing files
 
-## Step 6: Copy the certificate files into the container
-
-**Your computer:** Copy the two Tide files to the same root-only folder on the host:
+For **manual or external certificates only**, use trusted transfer to place `fullchain.pem` and `key.pem` in your private host staging folder. Verify that no gateway certificate exists inside the new guest before copying. On the **Proxmox host**:
 
 ```sh
-scp fullchain.pem key.pem root@pve.home.arpa:/root/tide-rc8/
-```
-
-**Proxmox host:** Push the files into the container. `upstream-ca.pem` is copied straight from the host's own public Proxmox certificate authority:
-
-```sh
-cd /root/tide-rc8
+cd /root/tide-rc9
 pct push CTID fullchain.pem /etc/tide/fullchain.pem --perms 0600
 pct push CTID key.pem /etc/tide/key.pem --perms 0600
-pct push CTID /etc/pve/pve-root-ca.pem /etc/tide/upstream-ca.pem --perms 0600
-rm key.pem
 ```
 
-> **Never copy a Proxmox private key.** Only copy `pve-root-ca.pem`, which is public. Never copy `pve-root-ca.key`, `pve-ssl.key`, or any other `.key` file from `/etc/pve`. If your Proxmox host uses a certificate from another authority, such as an ACME certificate, use that authority's root certificate instead. [DNS names and certificates](dns-and-certificates.md#part-2-the-proxmox-side-upstream-capem) explains how to tell which you have.
-
-**Tide container** (`pct enter CTID`): Set ownership and permissions:
+After both pushes succeed, verify the copies on the **Proxmox host**. Replace CTID in every command. These comparisons print no file contents. Only when both exit successfully does the last line remove the temporary host key. Keep your original secure backup.
 
 ```sh
-chown -R root:root /etc/tide
-chmod 0700 /etc/tide
-chmod 0600 /etc/tide/*
-ls -l /etc/tide
+pct exec CTID -- cmp - /etc/tide/key.pem < /root/tide-rc9/key.pem &&
+pct exec CTID -- cmp - /etc/tide/fullchain.pem < /root/tide-rc9/fullchain.pem &&
+rm -- /root/tide-rc9/key.pem
 ```
 
-You should see exactly `config.json`, `fullchain.pem`, `key.pem`, and `upstream-ca.pem`, each with the permissions `-rw-------`.
+If verification fails, stop and check the destination. Do not leave a temporary key behind if you abandon the installation.
+
+**Any mode, only if the installer did not transfer the upstream CA:** independently verify the [authority for your active Proxmox certificate](dns-and-certificates.md#part-2-the-proxmox-side-upstream-capem). On the **Proxmox host**, choose exactly one command. For the standard cluster certificate:
+
+```sh
+pct push CTID /etc/pve/pve-root-ca.pem /etc/tide/upstream-ca.pem --perms 0600
+```
+
+For a custom issuer, transfer its verified public CA to `/root/tide-rc9/upstream-ca.pem` first:
+
+```sh
+pct push CTID /root/tide-rc9/upstream-ca.pem /etc/tide/upstream-ca.pem --perms 0600
+```
+
+Never copy a Proxmox private key.
 
 ## Step 7: Plan the firewall
+
+**All modes, on the Proxmox host:** check `pct exec CTID -- ls -l /etc/tide`. Expect root-owned settings, chain, key and upstream CA, plus `tide-root.cer` for local mode. Stop if any are missing.
 
 Set up the firewall rules **before** you add the network card. (Don't create a Proxmox firewall file for the container *before* running the installer, or the installer will refuse that container ID with `Existing guest metadata`.) The rules should allow only this traffic:
 
@@ -273,7 +275,7 @@ A successful check ends with:
 Valid configuration, local certificate name and dates, verified upstream TLS, protected inventory. Check client trust and firewall separately.
 ```
 
-`tide check` confirms that the configured address is on the container, the certificate matches `tide.home.arpa` and is in date, the Proxmox certificate is trusted, and anonymous visitors can't read your inventory. It also warns you when a certificate expires in less than 30 days. It does **not** test your firewall, your client devices, or signing in.
+`tide check` confirms that the configured address is on the container, the certificate matches the configured IP or name and is in date, the Proxmox certificate is trusted, and anonymous visitors can't read your inventory. It also warns you when a certificate expires in less than 30 days. It does **not** test your firewall, your client devices, or signing in.
 
 If the check passes, start Tide:
 
@@ -289,7 +291,7 @@ The second command should print `active`. If `tide check` fails, don't start the
 On an **allowed** client (for example, `192.168.1.31`), open:
 
 ```text
-https://tide.home.arpa/app/
+https://192.168.1.20/app/
 ```
 
 Check these four things:
@@ -299,14 +301,14 @@ Check these four things:
 3. **Anonymous visitors can't read your inventory.** From an allowed client, run the following. You should see `401`.
 
    ```sh
-   curl -sS -o /dev/null -w '%{http_code}\n' https://tide.home.arpa/api2/json/cluster/resources
+   curl -sS -o /dev/null -w '%{http_code}\n' https://192.168.1.20/api2/json/cluster/resources
    ```
 
-   On Windows, type `curl.exe` instead of `curl`. If curl reports a certificate problem but your browser doesn't, add `--cacert tide-home-ca.pem` to point curl at your authority's certificate.
+   On Windows, use `curl.exe`. If curl does not use the same trust store as your browser, convert the verified local root with `openssl x509 -inform DER -in tide-root.cer -out tide-root.pem` and add `--cacert tide-root.pem`. OpenSSL is available in Git Bash, not standard Windows.
 
 4. **A device that isn't on the list can't connect.** On a device with any other address, the connection should be refused or time out (because of the firewall), or show `Forbidden` (Tide's own check).
 
-There is no port number in the address because RC8 uses the standard HTTPS port, 443. Earlier builds used `:8443`. That port is no longer used.
+There is no port number in the address because RC9 uses the standard HTTPS port, 443. Earlier builds used `:8443`. That port is no longer used.
 
 ## Step 11 (optional): Start automatically after a reboot
 
@@ -331,12 +333,10 @@ Leave both off if you only want Tide running when you choose to start it.
 **Proxmox host:** Keep the `.deb` and its `.sha256` file. You need the current package for future updates and rollbacks (see [Updating](updating.md)). You can remove the rest:
 
 ```sh
-cd /root/tide-rc8
-rm -f fullchain.pem config.json
-ls -l
+cd /root/tide-rc9 && rm -f -- key.pem fullchain.pem config.json && ls -l
 ```
 
-Keep a private backup of your settings and certificate files somewhere safe that isn't on the Tide container. Never share `config.json`, `key.pem`, or your sign-in details.
+For local HTTPS include `/var/lib/tide-ca` in an encrypted offline backup. Keep a private backup of your settings and certificate files somewhere safe that isn't on the Tide container. Never share `config.json`, `key.pem`, or your sign-in details.
 
 ## Known limitations
 
@@ -344,7 +344,7 @@ Keep a private backup of your settings and certificate files somewhere safe that
 - It works only on amd64 with Proxmox VE 9 and Debian 13.
 - It supports only PAM and Proxmox VE (PVE) accounts. Accounts that need two-factor authentication can't sign in.
 - The app doesn't offer changes to guests, but the gateway doesn't block writes on the server side. What protects your Proxmox host is the read-only account.
-- Certificates are managed and renewed by hand. Tide doesn't renew them.
+- For local HTTPS you can [enable daily renewal checks](dns-and-certificates.md#local-renewal-and-recovery) after successful startup. Manual and external certificates need separate deployment.
 - The node shell and the guest consoles aren't included.
 - Tide talks to one Proxmox node. If that node is down, Tide is down.
 

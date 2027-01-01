@@ -1,5 +1,7 @@
 # Troubleshooting
 
+**Smart HTTPS:** automatic node detection is for the local Proxmox node with standard cluster certificates. On failure check the IP, system time and active certificate. For custom issuers, select explicit DNS identity and supply the verified public authority. For local renewal, compare the running HTTPS health card to `tide local-ca status`, `systemctl list-timers tide-renew.timer` and `journalctl -u tide-renew.service` in the guest. Do not rerun initialization over existing keys.
+
 Start with the symptom you see, then follow the link to the right section. Many problems come from running a command in the wrong place, so check the labels: **Proxmox host**, **Tide container**, **Docker host**, or **Your computer**.
 
 > **If you're stuck:** Stop Tide (`systemctl stop tide` in the Tide container, or `docker compose down` on the Docker host) and use Proxmox directly as usual. Nothing in Proxmox depends on Tide. When you ask the sender for help, share the **error message** and the **command** you ran, but never `config.json`, `key.pem`, passwords, or screenshots showing sign-in details.
@@ -37,7 +39,7 @@ ip -4 addr
 **Docker host:**
 
 ```sh
-docker run --rm --pull=never --network=none tide:rc8 version
+docker run --rm --pull=never --network=none tide:rc9 version
 docker compose run --rm --no-deps tide check
 docker compose ps
 docker compose logs --tail 50 tide
@@ -63,7 +65,7 @@ curl -v -o /dev/null https://tide.home.arpa/app/
 Check these in order:
 
 1. **Is Tide running?** In the Tide container, `systemctl is-active tide` should print `active`. On the Docker host, `docker compose ps` should list the container as running. Tide doesn't start automatically after a reboot unless you enabled it.
-2. **Is the address right?** The RC8 address is `https://tide.home.arpa/app/`, with **no** `:8443`. RC8 doesn't listen on 8443.
+2. **Is the address right?** Use the exact `Host` from the installed configuration with `https://` and `/app/`. No `:8443`. For IP mode skip DNS checks.
 3. **Does the container have its network card?** (LXC) `ip -4 addr` in the Tide container should show `192.168.1.20`.
 4. **Does the firewall allow this device?** TCP 443 must be allowed from this device's address to `192.168.1.20`. If you came from RC7, check that you added a 443 rule and didn't just keep the 8443 rule.
 5. **Is the device on the home network?** Tide doesn't work over mobile data or through a remote VPN.
@@ -72,8 +74,8 @@ Check these in order:
 
 **Don't click through the warning.** Instead, find out which of these applies:
 
-- **"Not trusted" or "unknown issuer":** This device doesn't trust your home CA yet. Install `tide-home-ca.pem` on it. On iPhone, don't forget **Certificate Trust Settings**. See [Trust the authority on your devices](dns-and-certificates.md#trust-the-authority-on-your-devices).
-- **"Name mismatch":** You opened Tide by IP address or another name. Use exactly `https://tide.home.arpa/app/`.
+- **Unknown issuer:** for local mode verify the public DER fingerprint against `tide local-ca status` on the guest console. Check that this exact root is trusted by your browser and OS. Never install a different root just to clear a warning.
+- **"Name mismatch":** The address must match the certificate and configured `Host`. Check the IP or DNS name against the wizard review, then verify the certificate before signing in.
 - **"Expired":** Renew the certificate. See [Renewing certificates](dns-and-certificates.md#renewing-certificates).
 
 ### Forbidden
@@ -82,13 +84,13 @@ Tide saw a connection from an address that isn't in `Allow`. This is Tide workin
 
 - Check the device's current IP address. Phones can change address or use a rotating private Wi-Fi address. See [Mobile setup](mobile-setup.md#step-1-give-your-phone-a-fixed-address).
 - A VPN, proxy, or "relay" on the device can change the address Tide sees.
-- To add a device, edit `Allow` in `/etc/tide/config.json` as root (LXC: in the Tide container; Docker: on the Docker host). Update the firewall to match, run `tide check`, and restart Tide. Use individual addresses only, at most 64. Address ranges aren't accepted.
+- To add a device, edit `Allow` in `/etc/tide/config.json` as root (LXC: in the Tide container; Docker: on the Docker host). Update the firewall to match, then run `tide check` and restart Tide in LXC. For Docker use `docker compose run --rm --no-deps tide check` and `docker compose restart tide` in the deployed project directory. Use individual addresses only, at most 64. Address ranges aren't accepted.
 
 A page that says `Wrong origin` means a request came from a different site, for example a page or a browser extension. Open Tide directly in its own tab and try again without extensions.
 
 ### Wrong host
 
-Tide only answers to its exact name. Open `https://tide.home.arpa/app/`, not the IP address, another name, or the old `:8443` address.
+Use the exact `Host` from the wizard: `https://192.168.1.20/app/` in the default example or `https://tide.home.arpa/app/` for a named installation. Do not switch between them or add `:8443`.
 
 ### Proxmox unavailable
 
@@ -120,14 +122,14 @@ The installer runs on the **Proxmox host**, in the root-only folder.
 | --- | --- |
 | `Tide installer needs Python 3.12 or newer; found ...` | Python is too old. Check with `python3 --version`. Run the installer with the `python3` included with Proxmox VE 9. |
 | `Run as root on Proxmox VE 9 amd64: ...` | The text after the colon says what's wrong: not running as root, the wrong Proxmox version, or the wrong architecture. Run it on the Proxmox VE 9 host as root. |
-| `Unsafe guided folder ...` / `Unsafe parent ...` / `Unsafe input ...` | The folder or a file can be changed by someone other than root. Use `/root/tide-rc8`, and run the `chown root:root ...` and `chmod ...` commands shown in the message. |
+| `Unsafe guided folder ...` / `Unsafe parent ...` / `Unsafe input ...` | The folder or a file can be changed by someone other than root. Use `/root/tide-rc9`, and run the `chown root:root ...` and `chmod ...` commands shown in the message. |
 | `Configuration must be a regular file` / `Configuration too large` | `config.json` is a link, a folder, or not the file from `setup.html`. |
-| `Expected exactly one package in this folder` / `...checksum file` | The folder has no package, or more than one. It must contain only the RC8 `.deb`, its `.sha256`, and `config.json`. |
+| `Expected exactly one package in this folder` / `...checksum file` | The folder has no package, or more than one. It must contain only the RC9 `.deb`, its `.sha256`, and `config.json`. |
 | `Unexpected checksum file` / `Package checksum mismatch` | The `.deb` or `.sha256` is damaged or doesn't match. Download and verify the ZIP again. |
 | `Invalid configuration: ...` | `config.json` doesn't pass checks, for example with public addresses, ranges, the same name for Tide and Proxmox, or more than 64 clients. Create it again with `setup.html`. |
 | `Cancelled` / `Nothing was created.` | You didn't type the container ID exactly. Nothing was created. |
 | `Stopped: independent ZIP verification was not acknowledged` | You didn't type `VERIFIED`. Verify the ZIP first, then run the installer again. |
-| `Unexpected package` | The `.deb` isn't Tide RC8 for amd64. |
+| `Unexpected package` | The `.deb` isn't Tide RC9 for amd64. |
 | `Need a ZFS rootdir pool ... and an official cached Debian 13 amd64 standard template` | Not enough free storage, or the Debian 13 template isn't downloaded. The lines printed above the message list every storage and template that was checked, and why each one wasn't suitable. See [Before you begin](installation-lxc.md#before-you-begin). |
 | `Ineligible storage or template` | A `--storage` or `--template` value you gave isn't suitable. Run with `--plan` to see the plan. |
 | `ID in use` / `Existing volume` / `Existing guest metadata` | Something already uses that container ID, or there are leftover files for it (for example an old firewall file in `/etc/pve/firewall/`). Choose another ID with `--id`, or remove the leftovers if you're sure they're unused. |
@@ -160,7 +162,7 @@ A passing check **doesn't** test the firewall, your devices' trust settings, or 
 ## Service problems (LXC)
 
 - **`systemctl start tide` fails:** Run `journalctl -u tide -n 50 --no-pager` and `tide check`.
-- **`bind: permission denied` on port 443:** The service wasn't allowed to use port 443. The RC8 service file grants only the permission for low ports (`CAP_NET_BIND_SERVICE`). Check that `tide version` shows `0.1.0~rc8` and that you ran `systemctl daemon-reload` after installing. `systemctl cat tide` should show `AmbientCapabilities=CAP_NET_BIND_SERVICE`. Don't edit the service file or run Tide by hand as root to get around this. Report it to the sender.
+- **`bind: permission denied` on port 443:** The service wasn't allowed to use port 443. The RC9 service file grants only the permission for low ports (`CAP_NET_BIND_SERVICE`). Check that `tide version` shows `0.1.0~rc9` and that you ran `systemctl daemon-reload` after installing. `systemctl cat tide` should show `AmbientCapabilities=CAP_NET_BIND_SERVICE`. Don't edit the service file or run Tide by hand as root to get around this. Report it to the sender.
 - **`bind: address already in use`:** Something else in the container is using port 443. Find it with `ss -tlnp`.
 
 ## Maintenance messages
@@ -183,10 +185,10 @@ These come from `tide update`, `tide rollback`, `tide backup`, and `tide restore
 
 | Symptom | What to do |
 | --- | --- |
-| `bind: permission denied` | The container didn't get the `NET_BIND_SERVICE` capability it needs for port 443. Check that you're using the **RC8** `compose.yaml`. Some Docker Engine versions don't pass this capability to non-root containers. This is a known limitation. Don't run the container as root, use `privileged`, or change system-wide port settings. Report it to the sender and use the [LXC installation](installation-lxc.md) in the meantime. |
+| `bind: permission denied` | The container didn't get the `NET_BIND_SERVICE` capability it needs for port 443. Check that you're using the **RC9** `compose.yaml`. Some Docker Engine versions don't pass this capability to non-root containers. This is a known limitation. Don't run the container as root, use `privileged`, or change system-wide port settings. Report it to the sender and use the [LXC installation](installation-lxc.md) in the meantime. |
 | `bind: address already in use` | Another service on the host uses port 443. Find it with `ss -tlnp 'sport = :443'`. |
 | `bind: cannot assign requested address` | `Listen` isn't an address on this host. |
-| `pull access denied` / `No such image` | The image isn't loaded. Run `docker load -i tide-rc8-amd64.tar`. Tide is never pulled from a registry. |
+| `pull access denied` / `No such image` | The image isn't loaded. Run `docker load -i tide-rc9-amd64.tar`. Tide is never pulled from a registry. |
 | `exec format error` | The host isn't amd64. |
 | Works on the host, but not from other devices | Check the host firewall, and that you're not using Docker Desktop. |
 

@@ -1,8 +1,10 @@
 # Install Tide with Docker
 
-This guide runs Tide 0.1.0~rc8 as a Docker container on a Linux machine that you already use for Docker. The recommended method is still [the Proxmox container (LXC)](installation-lxc.md). Choose Docker only if it suits you better. Don't run both for the same setup.
+**HTTPS on Docker:** choose Docker in the wizard. Enter the node certificate name explicitly. Use an existing certificate or [Certbot on a separate host](dns-and-certificates.md#optional-lets-encrypt-via-cloudflare-dns-01). Local CA generation and its timer are LXC features. Examples below use DNS; for IP mode use an IP SAN and substitute the exact listener address throughout.
 
-> **Release candidate.** Tide RC8 is a private test build. The Docker image has been checked by automated tests, but Tide has not been tested end-to-end on every Docker host, Linux distribution, or network. Keep your normal, direct Proxmox access open the whole time.
+This guide runs Tide 0.1.0~rc9 as a Docker container on a Linux machine that you already use for Docker. The recommended method is still [the Proxmox container (LXC)](installation-lxc.md). Choose Docker only if it suits you better. Don't run both for the same setup.
+
+> **Release candidate.** Tide RC9 is a private test build. The Docker image has been checked by automated tests, but Tide has not been tested end-to-end on every Docker host, Linux distribution, or network. Keep your normal, direct Proxmox access open the whole time.
 
 ## Is Docker right for you?
 
@@ -44,7 +46,7 @@ Tide's compose file uses `network_mode: host`. This has two consequences:
 - **Good:** Tide sees the real address of each visitor and can refuse anyone who isn't on your list.
 - **Be aware:** The container shares the host's network interfaces. It can reach services on the host that listen only locally (on `127.0.0.1`). This is one reason the host should be dedicated and trusted.
 
-RC8 serves HTTPS on the standard port, **443**. On Linux, a program that doesn't run as root needs a special permission to use a port below 1024. The RC8 compose file removes every Linux capability from the container and then adds back just one, **`NET_BIND_SERVICE`**. That capability is only the permission to use port 443. The container still runs as the unprivileged user `65532:65532`, with a read-only filesystem and `no-new-privileges`.
+RC9 serves HTTPS on the standard port, **443**. On Linux, a program that doesn't run as root needs a special permission to use a port below 1024. The RC9 compose file removes every Linux capability from the container and then adds back just one, **`NET_BIND_SERVICE`**. That capability is only the permission to use port 443. The container still runs as the unprivileged user `65532:65532`, with a read-only filesystem and `no-new-privileges`.
 
 > **Known limitation.** Whether a non-root container actually receives `NET_BIND_SERVICE` can depend on your Docker Engine version and host settings. If Tide stops with `bind: permission denied`, see [Troubleshooting](troubleshooting.md#docker-messages). Don't work around it by running the container as root, adding `privileged: true`, adding other capabilities, or changing system-wide port settings on the host. Use the [LXC installation](installation-lxc.md) instead.
 
@@ -53,14 +55,14 @@ RC8 serves HTTPS on the standard port, **443**. On Linux, a program that doesn't
 **Your computer:** Compare the ZIP's SHA-256 with the value the sender gave you over a separate channel:
 
 ```sh
-sha256sum Tide-RC8-amd64.zip
+sha256sum Tide-RC9-amd64.zip
 ```
 
 If the values are different, stop. [Getting started](getting-started.md#before-opening-the-zip) has more detail. `START.md` inside the ZIP describes an optional extra signature check.
 
 From the extracted ZIP you need:
 
-- `tide-rc8-amd64.tar` and `tide-rc8-amd64.tar.sha256`
+- `tide-rc9-amd64.tar` and `tide-rc9-amd64.tar.sha256`
 - `compose.yaml`
 - `config.json` (made with `setup.html`, see [Getting started](getting-started.md))
 
@@ -69,13 +71,13 @@ From the extracted ZIP you need:
 **Docker host:**
 
 ```sh
-install -d -m 0700 /root/tide-rc8
+install -d -m 0700 /root/tide-rc9
 ```
 
 **Your computer** (replace `docker-host` with the host's name or address):
 
 ```sh
-scp tide-rc8-amd64.tar tide-rc8-amd64.tar.sha256 compose.yaml config.json root@docker-host:/root/tide-rc8/
+scp tide-rc9-amd64.tar tide-rc9-amd64.tar.sha256 compose.yaml config.json root@docker-host:/root/tide-rc9/
 ```
 
 ## Step 3: Load and check the image
@@ -85,19 +87,19 @@ This step doesn't use the Internet or any image registry.
 **Docker host:**
 
 ```sh
-cd /root/tide-rc8
-sha256sum -c tide-rc8-amd64.tar.sha256
-docker load -i tide-rc8-amd64.tar
-docker run --rm --pull=never --network=none tide:rc8 version
+cd /root/tide-rc9
+sha256sum -c tide-rc9-amd64.tar.sha256
+docker load -i tide-rc9-amd64.tar
+docker run --rm --pull=never --network=none tide:rc9 version
 ```
 
-The last command must print `0.1.0~rc8`. It runs with no network at all.
+The last command must print `0.1.0~rc9`. It runs with no network at all.
 
 The image is very small. It contains only the Tide program (`/tide`), a license file, and an empty `/etc/tide` folder. It has no shell, no built-in settings, no keys, and no certificates. It runs as user `65532:65532`.
 
 ## Step 4: Check the compose file
 
-Use the `compose.yaml` that came in the RC8 ZIP. Don't write your own from scratch. Open it and confirm these settings:
+Use the `compose.yaml` that came in the RC9 ZIP. Don't write your own from scratch. Open it and confirm these settings:
 
 ```sh
 cat compose.yaml
@@ -105,7 +107,7 @@ cat compose.yaml
 
 You should see, among other lines:
 
-- `image: tide:rc8`
+- `image: tide:rc9`
 - `network_mode: host`
 - `user: "65532:65532"`
 - `read_only: true`
@@ -140,7 +142,7 @@ Now create the folder and move `config.json` into it:
 
 ```sh
 install -d -m 0750 -o root -g 65532 /etc/tide
-install -m 0640 -o root -g 65532 /root/tide-rc8/config.json /etc/tide/config.json
+install -m 0640 -o root -g 65532 /root/tide-rc9/config.json /etc/tide/config.json
 ```
 
 Check that `config.json` contains your values. `Listen` must be exactly one private IPv4 address assigned to this Docker host:
@@ -169,10 +171,10 @@ Follow [DNS names and certificates](dns-and-certificates.md) to make:
 - `key.pem`: its private key, with no passphrase.
 - `upstream-ca.pem`: the **public** certificate of the authority that signed your Proxmox certificate.
 
-**Docker host:** Copy the three files to `/root/tide-rc8`, then install them in `/etc/tide` with the same ownership and permissions:
+**Docker host:** Copy the three files to `/root/tide-rc9`, then install them in `/etc/tide` with the same ownership and permissions:
 
 ```sh
-cd /root/tide-rc8
+cd /root/tide-rc9
 install -m 0640 -o root -g 65532 fullchain.pem /etc/tide/fullchain.pem
 install -m 0640 -o root -g 65532 key.pem /etc/tide/key.pem
 install -m 0640 -o root -g 65532 upstream-ca.pem /etc/tide/upstream-ca.pem
@@ -206,7 +208,7 @@ Don't enable or reconfigure a firewall you don't understand on a remote machine.
 **Docker host:**
 
 ```sh
-cd /root/tide-rc8
+cd /root/tide-rc9
 docker compose config --quiet
 docker compose run --rm --no-deps tide check
 ```
@@ -251,7 +253,7 @@ Then confirm:
 
 ## Day-to-day use
 
-- **Tide doesn't start after a reboot or crash.** The compose file uses `restart: "no"` on purpose. When you want Tide, run `docker compose run --rm --no-deps tide check` and then `docker compose up -d --pull never` from `/root/tide-rc8`.
+- **Tide doesn't start after a reboot or crash.** The compose file uses `restart: "no"` on purpose. When you want Tide, run `docker compose run --rm --no-deps tide check` and then `docker compose up -d --pull never` from `/root/tide-rc9`.
 - **After changing a certificate or `config.json`:** run `check` again, then `docker compose restart tide`.
 - **To stop Tide:** `docker compose down`. Your files in `/etc/tide` stay in place.
 - **Don't use the Debian maintenance commands** (`tide update`, `tide rollback`, `tide backup`) with Docker. Updating works differently. See [Updating](updating.md#docker).
