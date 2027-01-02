@@ -4,13 +4,15 @@
 
 ## Before opening the ZIP
 
-Obtain `Tide-RC9-amd64.zip` and ask the maintainer for its SHA-256 digest through a separate trusted channel. Compare all 64 characters. On Windows, open PowerShell in the download folder:
+Obtain `Tide-RC10-amd64.zip` and ask the maintainer for its SHA-256 digest through a separate trusted channel. Compare all 64 characters. On Windows, open PowerShell in the download folder:
 
 ```powershell
-Get-FileHash .\Tide-RC9-amd64.zip -Algorithm SHA256
+Get-FileHash .\Tide-RC10-amd64.zip -Algorithm SHA256
 ```
 
-On Linux use `sha256sum Tide-RC9-amd64.zip`. On macOS use `shasum -a 256 Tide-RC9-amd64.zip`. Stop if the values differ or you cannot independently verify them. Do not run a script from an unverified archive.
+On Linux use `sha256sum Tide-RC10-amd64.zip`. On macOS use `shasum -a 256 Tide-RC10-amd64.zip`. Stop if the values differ or you cannot independently verify them. Do not run a script from an unverified archive.
+
+The release may also include `Tide-RC10-verification.zip` (a one-time QA key and signature for the optional check in `START.md`) and `Tide-RC10-Handbook.pdf` (these guides for printing). The signature proves only that the ZIP is unchanged, not who made it. The independently received digest is still required.
 
 Extract the entire ZIP into a new folder. Open `setup.html` in a normal browser on a trusted computer. Keep `START.md` nearby. Do not open the page inside the ZIP viewer.
 
@@ -62,6 +64,6 @@ Choose your device in the checklist. See [Android setup](mobile-setup.md#android
 
 ## What success looks like
 
-After completing the server guide, open your private HTTPS address from an approved device. With no active session you should see Tide’s sign-in form, not a browser certificate warning or the stock Proxmox interface. After signing in, confirm a known guest and its current state against Proxmox. Sign out before testing an unapproved device. See [Phone setup](mobile-setup.md) to save the app to your Home Screen.
+After completing the server guide, open your private HTTPS address from an approved device. With no active session you should see Tide’s sign-in form, not a browser certificate warning or the stock Proxmox interface. After signing in, confirm a known guest and its current state against Proxmox. With the default read-only account, RC10's [guest actions](proxmox-permissions.md#optional-guest-actions-rc10) are refused by Proxmox; that is expected. Sign out before testing an unapproved device. See [Phone setup](mobile-setup.md) to save the app to your Home Screen.
 
 ![Tide sign-in at desktop and phone widths](images/overview.png)

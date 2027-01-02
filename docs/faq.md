@@ -8,7 +8,7 @@ Tide is a simpler web dashboard for a Proxmox VE server, with layouts for both d
 
 ### Is this a finished product?
 
-No. RC9 (`0.1.0~rc9`) is a private release candidate for friends who agreed to test it. It has automated tests, but it has **not** been tested end-to-end on every kind of hardware, network, browser, or phone. Expect rough edges, and keep your normal Proxmox access.
+No. RC10 (`0.1.0~rc10`) is a private release candidate for friends who agreed to test it. It has automated tests, but it has **not** been tested end-to-end on every kind of hardware, network, browser, or phone. Expect rough edges, and keep your normal Proxmox access.
 
 ### Does Tide change my Proxmox server?
 
@@ -16,7 +16,9 @@ The installer creates one small container. Apart from that, Tide doesn't install
 
 ### Can Tide change my virtual machines or containers?
 
-The app doesn't offer changes. Screens such as "plan a restore" or "add a disk" are previews that save nothing. However, Tide is **not a server-side write blocker**. What actually protects your server is using a **read-only** Proxmox account. See [Proxmox permissions](proxmox-permissions.md).
+Only in a few limited ways, and only if you allow it. RC10 can start, shut down, reboot and force stop QEMU VMs and LXC containers, grow an existing disk of a **stopped** guest by 1–16 GiB, and disconnect or reconnect an existing network interface's link while stopped. You type the guest's numeric ID to confirm each action. Everything else, such as "plan a restore" or adding a new disk, is a preview that saves nothing.
+
+With the recommended read-only `PVEAuditor` account, Proxmox refuses all of these actions. To use them, grant the [scoped privileges](proxmox-permissions.md#optional-guest-actions-rc10) on specific disposable guests only. Tide is **not a server-side write blocker**; the account's Proxmox permissions are what protect your server. The actions were validated with offline tests only.
 
 ### Does Tide send anything to the Internet?
 
@@ -34,11 +36,11 @@ Not in this release. Tide works only for devices on your home network with fixed
 
 ### Why can't I sign in with two-factor authentication?
 
-RC9 doesn't support two-factor authentication. Create a separate read-only account without it (for example `tide@pve`). **Don't** turn off two-factor authentication on your existing accounts. See [Proxmox permissions](proxmox-permissions.md#two-factor-authentication-mfa).
+RC10 doesn't support two-factor authentication. Create a separate read-only account without it (for example `tide@pve`). **Don't** turn off two-factor authentication on your existing accounts. See [Proxmox permissions](proxmox-permissions.md#two-factor-authentication-mfa).
 
 ### Can I sign in as root?
 
-Please don't. Use a dedicated account with the `PVEAuditor` role.
+Please don't, and don't use any administrator account. Use a dedicated account with the `PVEAuditor` role, plus scoped privileges on disposable guests only if you want guest actions.
 
 ### Which accounts work?
 
@@ -68,7 +70,7 @@ For the LXC container: Proxmox VE 9 on amd64, Python 3.12 or newer on the host (
 
 ### Does Tide work on a Raspberry Pi or other ARM computer?
 
-No. RC9 is built only for amd64 (64-bit Intel or AMD).
+No. RC10 is built only for amd64 (64-bit Intel or AMD).
 
 ### Does it work with Proxmox VE 8?
 
@@ -94,7 +96,7 @@ No. Always run it in its own dedicated container or on a dedicated Docker host. 
 
 ### Some screens are empty. Is something broken?
 
-Probably not. The read-only account can't see everything. Don't give it more permissions to fill the screens in.
+Probably not. The read-only account can't see everything. Don't give it more permissions to fill the screens in. The only extra privileges Tide documents are the [scoped guest-action privileges](proxmox-permissions.md#optional-guest-actions-rc10).
 
 ### Can I open a shell or console from Tide?
 

@@ -46,7 +46,7 @@ ls /etc/pve/firewall/CTID.fw && rm /etc/pve/firewall/CTID.fw
 Finally, delete the installation folder on the host, including any packages and settings you copied there:
 
 ```sh
-rm -r /root/tide-rc9
+rm -r /root/tide-rc10
 ```
 
 ### Option B: Remove only the Tide package from the container
@@ -72,9 +72,9 @@ rm -r /etc/tide
 **Docker host:**
 
 ```sh
-cd /root/tide-rc9
+cd /root/tide-rc10
 docker compose down
-docker image rm tide:rc9
+docker image rm tide:rc10
 docker image ls 'tide'
 ```
 
@@ -83,7 +83,7 @@ Also remove any older images listed (for example, `docker image rm tide:rc7`).
 Your settings, certificates, and private key are still in `/etc/tide` on the host. When you no longer need them, remove them, along with the installation folder and any backups:
 
 ```sh
-rm -r /etc/tide /root/tide-rc9
+rm -r /etc/tide /root/tide-rc10
 rm -f /root/tide-etc-backup.tar
 ```
 
@@ -100,7 +100,7 @@ Then remove the host firewall rules you added for TCP 443. For example, with ufw
 
 Work through this list whichever installation you used.
 
-- [ ] **Proxmox account.** On the Proxmox host, run `pveum user delete tide@pve` (deleting the account also removes its permissions). Check with `pveum acl list`.
+- [ ] **Proxmox account.** On the Proxmox host, run `pveum user delete tide@pve` (deleting the account also removes its permissions). Check with `pveum acl list`. If you created the RC10 action roles, remove them with `pveum role delete TideGuestActions` and `pveum role delete TideDiskSpace`.
 - [ ] **Firewall.** Remove rules for Tide on your router or firewall: TCP 443 (and 8443 if you came from RC7) to `192.168.1.20`, and TCP 8006 from `192.168.1.20` to `192.168.1.10`.
 - [ ] **DNS.** Delete the `tide.home.arpa` record, and any hosts-file entries you added.
 - [ ] **DHCP.** If you reserved addresses just for Tide (for example for `192.168.1.32`), you can release them.

@@ -41,7 +41,7 @@ ip -4 addr
 **Docker host:**
 
 ```sh
-docker run --rm --pull=never --network=none tide:rc9 version
+docker run --rm --pull=never --network=none tide:rc10 version
 docker compose run --rm --no-deps tide check
 docker compose ps
 docker compose logs --tail 50 tide
@@ -114,6 +114,17 @@ Tide can't reach Proxmox. Check these:
 
 The read-only `PVEAuditor` role can't read everything. Some panels may be empty. This is expected. **Don't** give the Tide account more permissions to fill them in.
 
+### A guest action is refused
+
+With the default `PVEAuditor` account, Proxmox refuses RC10 guest actions. That is the safe default. If you chose to allow actions on a disposable guest, check:
+
+- The typed ID matches the guest exactly.
+- The account has the needed privilege on that guest's `/vms/ID` path: `VM.PowerMgmt` for power, `VM.Config.Disk` for disk growth, `VM.Config.Network` for link changes. Disk growth also needs `Datastore.AllocateSpace` on the disk's storage. Check with `pveum user permissions tide@pve --path /vms/ID`.
+- Disk growth needs a **stopped** guest, an existing disk and an increase of 1–16 GiB.
+- Link changes apply only to an existing network interface.
+
+Don't fix a refusal with an administrator role or a grant on `/`. See [Proxmox permissions](proxmox-permissions.md#optional-guest-actions-rc10).
+
 The node shell and the guest consoles aren't included in this release.
 
 ## Installer messages
@@ -124,14 +135,14 @@ The installer runs on the **Proxmox host**, in the root-only folder.
 | --- | --- |
 | `Tide installer needs Python 3.12 or newer; found ...` | Python is too old. Check with `python3 --version`. Run the installer with the `python3` included with Proxmox VE 9. |
 | `Run as root on Proxmox VE 9 amd64: ...` | The text after the colon says what's wrong: not running as root, the wrong Proxmox version, or the wrong architecture. Run it on the Proxmox VE 9 host as root. |
-| `Unsafe guided folder ...` / `Unsafe parent ...` / `Unsafe input ...` | The folder or a file can be changed by someone other than root. Use `/root/tide-rc9`, and run the `chown root:root ...` and `chmod ...` commands shown in the message. |
+| `Unsafe guided folder ...` / `Unsafe parent ...` / `Unsafe input ...` | The folder or a file can be changed by someone other than root. Use `/root/tide-rc10`, and run the `chown root:root ...` and `chmod ...` commands shown in the message. |
 | `Configuration must be a regular file` / `Configuration too large` | `config.json` is a link, a folder, or not the file from `setup.html`. |
-| `Expected exactly one package in this folder` / `...checksum file` | The folder has no package, or more than one. It must contain only the RC9 `.deb`, its `.sha256`, and `config.json`. |
+| `Expected exactly one package in this folder` / `...checksum file` | The folder has no package, or more than one. It must contain only the RC10 `.deb`, its `.sha256`, and `config.json`. |
 | `Unexpected checksum file` / `Package checksum mismatch` | The `.deb` or `.sha256` is damaged or doesn't match. Download and verify the ZIP again. |
 | `Invalid configuration: ...` | `config.json` doesn't pass checks, for example with public addresses, ranges, the same name for Tide and Proxmox, or more than 64 clients. Create it again with `setup.html`. |
 | `Cancelled` / `Nothing was created.` | You didn't type the container ID exactly. Nothing was created. |
 | `Stopped: independent ZIP verification was not acknowledged` | You didn't type `VERIFIED`. Verify the ZIP first, then run the installer again. |
-| `Unexpected package` | The `.deb` isn't Tide RC9 for amd64. |
+| `Unexpected package` | The `.deb` isn't Tide RC10 for amd64. |
 | `Need a ZFS rootdir pool ... and an official cached Debian 13 amd64 standard template` | Not enough free storage, or the Debian 13 template isn't downloaded. The lines printed above the message list every storage and template that was checked, and why each one wasn't suitable. See [Before you begin](installation-lxc.md#before-you-begin). |
 | `Ineligible storage or template` | A `--storage` or `--template` value you gave isn't suitable. Run with `--plan` to see the plan. |
 | `ID in use` / `Existing volume` / `Existing guest metadata` | Something already uses that container ID, or there are leftover files for it (for example an old firewall file in `/etc/pve/firewall/`). Choose another ID with `--id`, or remove the leftovers if you're sure they're unused. |
@@ -164,7 +175,7 @@ A passing check **doesn't** test the firewall, your devices' trust settings, or 
 ## Service problems (LXC)
 
 - **`systemctl start tide` fails:** Run `journalctl -u tide -n 50 --no-pager` and `tide check`.
-- **`bind: permission denied` on port 443:** The service wasn't allowed to use port 443. The RC9 service file grants only the permission for low ports (`CAP_NET_BIND_SERVICE`). Check that `tide version` shows `0.1.0~rc9` and that you ran `systemctl daemon-reload` after installing. `systemctl cat tide` should show `AmbientCapabilities=CAP_NET_BIND_SERVICE`. Don't edit the service file or run Tide by hand as root to get around this. Report it to the sender.
+- **`bind: permission denied` on port 443:** The service wasn't allowed to use port 443. The RC10 service file grants only the permission for low ports (`CAP_NET_BIND_SERVICE`). Check that `tide version` shows `0.1.0~rc10` and that you ran `systemctl daemon-reload` after installing. `systemctl cat tide` should show `AmbientCapabilities=CAP_NET_BIND_SERVICE`. Don't edit the service file or run Tide by hand as root to get around this. Report it to the sender.
 - **`bind: address already in use`:** Something else in the container is using port 443. Find it with `ss -tlnp`.
 
 ## Maintenance messages
@@ -187,10 +198,10 @@ These come from `tide update`, `tide rollback`, `tide backup`, and `tide restore
 
 | Symptom | What to do |
 | --- | --- |
-| `bind: permission denied` | The container didn't get the `NET_BIND_SERVICE` capability it needs for port 443. Check that you're using the **RC9** `compose.yaml`. Some Docker Engine versions don't pass this capability to non-root containers. This is a known limitation. Don't run the container as root, use `privileged`, or change system-wide port settings. Report it to the sender and use the [LXC installation](installation-lxc.md) in the meantime. |
+| `bind: permission denied` | The container didn't get the `NET_BIND_SERVICE` capability it needs for port 443. Check that you're using the **RC10** `compose.yaml`. Some Docker Engine versions don't pass this capability to non-root containers. This is a known limitation. Don't run the container as root, use `privileged`, or change system-wide port settings. Report it to the sender and use the [LXC installation](installation-lxc.md) in the meantime. |
 | `bind: address already in use` | Another service on the host uses port 443. Find it with `ss -tlnp 'sport = :443'`. |
 | `bind: cannot assign requested address` | `Listen` isn't an address on this host. |
-| `pull access denied` / `No such image` | The image isn't loaded. Run `docker load -i tide-rc9-amd64.tar`. Tide is never pulled from a registry. |
+| `pull access denied` / `No such image` | The image isn't loaded. Run `docker load -i tide-rc10-amd64.tar`. Tide is never pulled from a registry. |
 | `exec format error` | The host isn't amd64. |
 | Works on the host, but not from other devices | Check the host firewall, and that you're not using Docker Desktop. |
 

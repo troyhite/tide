@@ -1,5 +1,17 @@
 # Release notes
 
+## RC10 · guarded guest actions
+
+- QEMU virtual machines and LXC containers: **start, shut down, reboot and force stop**.
+- **Stopped guests only:** grow one existing disk by 1–16 GiB. No new disks, shrinking, moving or deleting.
+- Stopped guests: **disconnect or reconnect an existing link only**. No adding, removing or re-addressing interfaces, and no bridge, VLAN, MAC or firewall changes.
+- Every action asks you to type the guest's numeric ID before it is sent to Proxmox.
+- The recommended account stays read-only (`PVEAuditor`). Actions work only if you deliberately grant a scoped role on specific disposable guests. See [Proxmox permissions](docs/proxmox-permissions.md#optional-guest-actions-rc10). Never use an administrator account.
+- Anything outside this list remains a preview that saves nothing, or is unavailable.
+- Download names follow the previous pattern: `Tide-RC10-amd64.zip`, `Tide-RC10-Handbook.pdf` and `Tide-RC10-verification.zip`.
+
+**Validation limits:** RC10 was checked with offline automated tests only. Guest actions have **not** been exercised against a live Proxmox host, and no recipient installation has been verified. Try actions only on disposable guests, over private access, with direct Proxmox access available.
+
 ## RC9 · Smart HTTPS
 
 - The offline setup guide now shows certificate instructions for one device at a time, including Galaxy and Pixel. The QR code opens the app; it does not install trust.

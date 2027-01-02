@@ -1,6 +1,6 @@
 # Updating Tide
 
-**RC9 is for a new, isolated evaluation.** Do not run the guest creation script inside a working gateway. Upgrading a binary alone does not create a local authority or change certificate trust. Older configurations may require DNS, a different listener port or different validation. Keep independent Proxmox access and plan an interruption before switching.
+**RC10 is for a new, isolated evaluation.** Do not run the guest creation script inside a working gateway. Upgrading a binary alone does not create a local authority or change certificate trust. Older configurations may require DNS, a different listener port or different validation. Keep independent Proxmox access and plan an interruption before switching. RC10 adds optional [guest actions](proxmox-permissions.md#optional-guest-actions-rc10); updating does not grant any privileges, so the `PVEAuditor` account stays read-only until you deliberately add scoped privileges on disposable guests.
 
 ## Before changing versions
 
